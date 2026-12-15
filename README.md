@@ -45,8 +45,10 @@ A message looks like this, in the recipient's Redmine language:
 [Website] Issue updated
 Bug #123: Login fails
 Jane Doe: Status: New → In Progress
-https://redmine.example.com/issues/123#change-456
+[ Open in Redmine ]
 ```
+
+The link is a button under the message that opens the issue at the right note. If Telegram refuses the button URL, the message is sent again with the link in the text.
 
 Account mails (password reset, activation, security notices) are never sent to Telegram.
 
@@ -171,8 +173,10 @@ PostgreSQL에서 테스트했습니다. 마이그레이션은 일반 Rails 마�
 [웹사이트] 일감 수정
 결함 #123: 로그인 오류
 홍길동: 상태: 신규 → 진행
-https://redmine.example.com/issues/123#change-456
+[ 레드마인에서 열기 ]
 ```
+
+링크는 메시지 아래 버튼으로 붙고, 누르면 해당 일감의 그 댓글 위치가 열립니다. 텔레그램이 버튼 주소를 받아 주지 않으면 주소를 본문에 넣어 다시 보냅니다.
 
 비밀번호 재설정, 계정 활성화, 보안 알림 같은 계정 관련 메일은 텔레그램으로 보내지 않습니다.
 

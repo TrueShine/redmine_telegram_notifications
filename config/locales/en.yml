@@ -38,6 +38,7 @@ en:
   telegram_notifications_setup_done: "The Telegram bot %{bot} is connected."
   telegram_notifications_setup_failed: "Could not set up the Telegram bot: %{error}"
   telegram_notifications:
+    open_button: "Open in Redmine"
     kinds:
       issue_added: "New issue"
       issue_updated: "Issue updated"

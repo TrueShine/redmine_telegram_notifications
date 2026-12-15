@@ -13,8 +13,8 @@ module RedmineTelegramNotifications
       link = TelegramLink.find_by(user_id: user.id, enabled: true)
       return unless link
 
-      text = Message.build(kind: kind, title: title, url: url, project: project, actor: actor, summary: summary)
-      TelegramDeliveryJob.perform_later(link.chat_id, text)
+      text = Message.build(kind: kind, title: title, project: project, actor: actor, summary: summary)
+      TelegramDeliveryJob.perform_later(link.chat_id, text, Message.button(url))
     rescue StandardError => e
       Rails.logger.error "[redmine_telegram_notifications] #{kind} for user ##{user.try(:id)}: #{e.class}: #{e.message}"
       nil

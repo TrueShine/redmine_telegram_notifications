@@ -38,6 +38,7 @@ ko:
   telegram_notifications_setup_done: "텔레그램 봇 %{bot} 연결을 마쳤습니다."
   telegram_notifications_setup_failed: "텔레그램 봇을 설정하지 못했습니다: %{error}"
   telegram_notifications:
+    open_button: "레드마인에서 열기"
     kinds:
       issue_added: "새 일감"
       issue_updated: "일감 수정"
