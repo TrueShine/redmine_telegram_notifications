@@ -1,0 +1,32 @@
+<% html_title l(:telegram_notifications_page_title) %>
+<h2><%= link_to l(:label_my_account), my_account_path %> &#187; <%= l(:telegram_notifications_page_title) %></h2>
+
+<% unless RedmineTelegramNotifications::Settings.configured? %>
+  <p class="nodata"><%= l(:telegram_notifications_not_configured) %></p>
+<% else %>
+  <div class="box">
+    <% if @link %>
+      <p><%= t(:telegram_notifications_linked_to_html, telegram: content_tag(:strong, @link.telegram_label)) %></p>
+      <p><%= l(@link.enabled? ? :telegram_notifications_state_on : :telegram_notifications_state_off) %></p>
+      <p>
+        <%= button_to(l(@link.enabled? ? :telegram_notifications_turn_off : :telegram_notifications_turn_on),
+                      telegram_settings_path, method: :patch, params: { enabled: @link.enabled? ? '0' : '1' },
+                      form: { style: 'display:inline' }) %>
+        <%= button_to l(:telegram_notifications_send_test), telegram_test_path, method: :post,
+                      form: { style: 'display:inline' } %>
+        <%= button_to l(:telegram_notifications_unlink), telegram_settings_path, method: :delete,
+                      data: { confirm: l(:text_are_you_sure) }, form: { style: 'display:inline' } %>
+      </p>
+    <% else %>
+      <p><%= l(:telegram_notifications_not_linked) %></p>
+      <% if (bot = telegram_bot_link) %>
+        <ol>
+          <li><%= t(:telegram_notifications_step_open_html, bot: bot) %></li>
+          <li><%= l(:telegram_notifications_step_start) %></li>
+          <li><%= l(:telegram_notifications_step_confirm) %></li>
+        </ol>
+      <% end %>
+    <% end %>
+  </div>
+  <p><em class="info"><%= l(:telegram_notifications_rules_note) %></em></p>
+<% end %>

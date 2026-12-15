@@ -1,0 +1,14 @@
+<h2><%= l(:telegram_notifications_link_title) %></h2>
+
+<div class="box">
+  <p><%= t(:telegram_notifications_link_confirm_html,
+           telegram: content_tag(:strong, @token.telegram_label),
+           user: content_tag(:strong, "#{User.current.name} (#{User.current.login})")) %></p>
+  <p class="warning"><%= l(:telegram_notifications_link_warning) %></p>
+</div>
+
+<%= form_tag(telegram_link_path, method: :post) do %>
+  <%= hidden_field_tag :token, params[:token] %>
+  <%= submit_tag l(:telegram_notifications_link_button) %>
+  <%= link_to l(:button_cancel), my_account_path %>
+<% end %>

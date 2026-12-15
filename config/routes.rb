@@ -1,0 +1,7 @@
+post 'telegram/webhook', to: 'telegram_webhook#receive', as: 'telegram_webhook'
+get 'telegram/link', to: 'telegram_links#new', as: 'telegram_link'
+post 'telegram/link', to: 'telegram_links#create'
+get 'my/telegram', to: 'telegram_links#show', as: 'telegram_settings'
+patch 'my/telegram', to: 'telegram_links#update'
+delete 'my/telegram', to: 'telegram_links#destroy'
+post 'my/telegram/test', to: 'telegram_links#test', as: 'telegram_test'

@@ -1,0 +1,35 @@
+<% s = RedmineTelegramNotifications::Settings %>
+<p>
+  <label for="settings_bot_token"><%= l(:telegram_notifications_bot_token) %></label>
+  <%= password_field_tag 'settings[bot_token]', '', id: 'settings_bot_token', size: 50, autocomplete: 'off',
+                         placeholder: s.configured? ? l(:telegram_notifications_token_saved) : '123456:ABC...' %>
+  <em class="info"><%= l(:telegram_notifications_bot_token_info) %></em>
+</p>
+<% if s.configured? %>
+  <p>
+    <label for="settings_clear_token"><%= l(:telegram_notifications_clear_token) %></label>
+    <%= check_box_tag 'settings[clear_token]', '1', false, id: 'settings_clear_token' %>
+  </p>
+  <p>
+    <label><%= l(:telegram_notifications_bot) %></label>
+    <%= s.bot_url ? link_to("@#{s.bot_username}", s.bot_url, target: '_blank', rel: 'noopener') : '-' %>
+  </p>
+  <% info = RedmineTelegramNotifications::Setup.webhook_info %>
+  <p>
+    <label><%= l(:telegram_notifications_webhook) %></label>
+    <% if info[:error] %>
+      <%= info[:error] %>
+    <% elsif info[:url] == RedmineTelegramNotifications::Setup.webhook_url %>
+      <%= l(:telegram_notifications_webhook_ok) %>
+      <% if info[:last_error] %>
+        <br><%= l(:telegram_notifications_webhook_last_error, error: info[:last_error], time: format_time(info[:last_error_at])) %>
+      <% end %>
+    <% else %>
+      <%= l(:telegram_notifications_webhook_missing) %>
+    <% end %>
+  </p>
+  <p>
+    <label><%= l(:telegram_notifications_linked_users) %></label>
+    <%= TelegramLink.count %> (<%= l(:telegram_notifications_enabled_users, count: TelegramLink.where(enabled: true).count) %>)
+  </p>
+<% end %>
