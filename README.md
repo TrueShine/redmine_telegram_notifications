@@ -68,6 +68,45 @@ Account mails (password reset, activation, security notices) are never sent to T
 
 Users find a **Telegram** link at the top of *My account* that explains how to link.
 
+## Installing with an AI assistant
+
+Copy the prompt below into an AI coding assistant (Claude Code, Codex and so on) that can run commands on your Redmine server.
+
+```text
+Install the "Redmine Telegram Notifications" plugin on this server's Redmine.
+
+Repository: https://github.com/TrueShine/redmine_telegram_notifications
+
+Steps:
+1. Find out how Redmine is installed: directly (a Redmine folder with a plugins/ directory) or with Docker
+   (the official redmine image and a docker-compose.yml). If unsure, ask me.
+   Check that Redmine is 6.0 or later.
+2. Check what the plugin needs from the network:
+   - The Redmine server (or container) can reach https://api.telegram.org.
+   - Redmine is reachable from the internet over HTTPS (Telegram only calls HTTPS webhooks).
+   - Administration → Settings → General → "Host name and path" and "Protocol" are the public
+     address and https. If not, tell me before going on.
+3. Back up the database before changing anything (for PostgreSQL: pg_dump -Fc; for MySQL: mysqldump),
+   and back up the compose file if you will edit it.
+4. Clone the repository into the plugins folder as plugins/redmine_telegram_notifications.
+   For Docker, use the folder that is mounted at /usr/src/redmine/plugins. If plugins are not mounted,
+   add a mount for the plugin folder to the redmine service.
+5. Read init.rb, app/ and lib/ and check that the plugin adds no gems and talks only to api.telegram.org.
+6. Run the plugin migration: bundle exec rake redmine:plugins:migrate RAILS_ENV=production
+   (for Docker: set REDMINE_PLUGINS_MIGRATE=1 on the redmine service, or run the command in the container).
+7. Restart only Redmine (for Docker: docker compose up -d <redmine service>). Leave other services alone.
+8. Check the logs for errors and that Administration → Plugins lists "Redmine Telegram Notifications".
+   Check that POST https://<redmine>/telegram/webhook without a secret answers 403 (that means the route works).
+9. Do not ask me for the bot token. Tell me to:
+   - create a bot with @BotFather (/newbot) and copy the token,
+   - paste it in Administration → Plugins → Redmine Telegram Notifications → Configure and save.
+   Saving registers the webhook; the settings page then shows the bot name and "Webhook: Connected".
+10. Tell me how users link their account (open the bot, press Start, press "Verify with Redmine",
+    log in, press Link), where they manage it (My account → Telegram), and how to uninstall
+    (clear the token in the settings, migrate NAME=redmine_telegram_notifications VERSION=0,
+    remove the folder, restart).
+```
+
 ## How it works
 
 - Telegram calls `POST /telegram/webhook`. Calls without the right `X-Telegram-Bot-Api-Secret-Token` header get 403. The secret is derived from the bot token and Redmine's `secret_key_base`. Only private chats are handled.
@@ -154,6 +193,44 @@ https://redmine.example.com/issues/123#change-456
 4. **관리 → 플러그인 → Redmine Telegram Notifications → 설정**에 봇 토큰을 붙여 넣고 저장합니다. 저장하면 토큰을 확인하고, 웹훅(`https://<레드마인>/telegram/webhook`)을 secret과 함께 등록하고, 봇 명령 메뉴를 설정합니다. 설정 화면에 봇 이름과 웹훅 상태가 표시됩니다.
 
 사용자는 *내 계정* 상단의 **텔레그램** 링크에서 연결 방법을 볼 수 있습니다.
+
+### AI에게 설치 맡기기
+
+아래 프롬프트를 레드마인 서버에서 명령을 실행할 수 있는 AI 코딩 도구(Claude Code, Codex 등)에 그대로 붙여 넣으세요.
+
+```text
+이 서버의 레드마인에 "Redmine Telegram Notifications" 플러그인을 설치해 줘.
+
+저장소: https://github.com/TrueShine/redmine_telegram_notifications
+
+순서:
+1. 레드마인이 어떻게 설치되어 있는지 확인해 줘. 직접 설치(plugins/ 폴더가 있는 레드마인 폴더)인지,
+   Docker(공식 redmine 이미지와 docker-compose.yml)인지. 잘 모르겠으면 나에게 물어봐.
+   레드마인이 6.0 이상인지 확인해 줘.
+2. 플러그인에 필요한 네트워크 조건을 확인해 줘.
+   - 레드마인 서버(또는 컨테이너)에서 https://api.telegram.org 에 접속할 수 있어야 한다.
+   - 레드마인이 인터넷에서 HTTPS로 열려 있어야 한다(텔레그램은 HTTPS 웹훅만 호출한다).
+   - 관리 → 설정 → 일반의 "호스트 이름과 경로"와 "프로토콜"이 공개 주소와 https 여야 한다.
+     아니면 진행하기 전에 알려 줘.
+3. 바꾸기 전에 DB를 백업해 줘(PostgreSQL은 pg_dump -Fc, MySQL은 mysqldump).
+   compose 파일을 고친다면 그것도 백업해 줘.
+4. 저장소를 plugins/redmine_telegram_notifications 로 clone 해 줘.
+   Docker라면 /usr/src/redmine/plugins 에 마운트된 폴더를 쓰고, 플러그인 폴더가 마운트되어 있지 않으면
+   redmine 서비스에 마운트를 추가해 줘.
+5. init.rb, app/, lib/ 를 읽고 gem을 추가하지 않는지, api.telegram.org 외에는 외부로 통신하지 않는지 확인해 줘.
+6. 플러그인 마이그레이션을 실행해 줘: bundle exec rake redmine:plugins:migrate RAILS_ENV=production
+   (Docker는 redmine 서비스에 REDMINE_PLUGINS_MIGRATE=1 을 넣거나 컨테이너 안에서 이 명령을 실행).
+7. 레드마인만 재시작해 줘(Docker는 docker compose up -d <redmine 서비스>). 다른 서비스는 건드리지 마.
+8. 로그에 오류가 없는지, 관리 → 플러그인에 "Redmine Telegram Notifications"가 보이는지 확인해 줘.
+   secret 없이 POST https://<레드마인>/telegram/webhook 을 보냈을 때 403이 나오면 경로가 살아 있는 것이다.
+9. 봇 토큰은 나에게 묻지 마. 대신 이렇게 안내해 줘.
+   - 텔레그램 @BotFather 에서 /newbot 으로 봇을 만들고 토큰을 복사한다.
+   - 관리 → 플러그인 → Redmine Telegram Notifications → 설정에 붙여 넣고 저장한다.
+   저장하면 웹훅이 등록되고, 설정 화면에 봇 이름과 "웹훅: 연결됨"이 표시된다.
+10. 사용자가 계정을 연결하는 방법(봇 열기 → 시작 → "레드마인 인증" → 로그인 → 연결),
+    관리하는 곳(내 계정 → 텔레그램), 제거 방법(설정에서 토큰 삭제 → migrate NAME=redmine_telegram_notifications
+    VERSION=0 → 폴더 삭제 → 재시작)을 알려 줘.
+```
 
 ### 동작 방식
 
