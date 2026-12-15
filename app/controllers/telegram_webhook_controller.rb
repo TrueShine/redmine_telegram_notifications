@@ -6,6 +6,9 @@ class TelegramWebhookController < ActionController::Base
   skip_forgery_protection
 
   def receive
+    # This controller skips Redmine's ApplicationController, which normally refreshes the settings
+    # cache at the start of each request; without it a token saved by another process goes unseen.
+    Setting.check_cache
     expected = RedmineTelegramNotifications::Settings.webhook_secret
     given = request.headers['X-Telegram-Bot-Api-Secret-Token'].to_s
     unless expected && ActiveSupport::SecurityUtils.secure_compare(given, expected)
