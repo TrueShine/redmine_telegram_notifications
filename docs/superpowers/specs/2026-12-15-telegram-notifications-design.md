@@ -151,3 +151,20 @@ https://redmine.irum.ai.kr/issues/123#change-456
 - 같은 사용자가 다른 텔레그램으로 다시 연결하면 이전 채팅에 "다른 텔레그램에 연결됨"을 알린다.
 - 봇 토큰 칸은 비워 두고 저장하면 기존 토큰을 유지한다. "토큰 삭제"를 체크하면 지우고 웹훅도 해제한다.
 - 벨 플러그인과 같은 Mailer에 prepend되므로, 내부 private 메서드 이름에 `telegram_` 접두어를 붙여 서로 덮어쓰지 않게 했다.
+
+## 9. 0.2.0 추가 기능 (2026-12-15, 사용자 요청 "다 추가해줘")
+처음 설계의 비목표 가운데 양방향 작업과 그룹 채팅, 그리고 세부 필터·요약·무음 시간을 사용자 요청으로 추가했다. 기본값은 구현자 판단으로 정했다.
+- **답장 → 댓글**: 봇이 일감에 대해 보낸 메시지(`telegram_messages`에 chat_id, message_id, issue_id를 기록)에 답장하면 연결된 사용자 이름으로 댓글을 단다. `notes_addable?`과 `visible?`을 검사한다. 글자만 받는다.
+- **빠른 작업 버튼**: [열기] / [내가 맡기][상태 변경]. callback_data는 `tg:a|s|st|b:...` 형식이다. 상태는 `new_statuses_allowed_to(user)`가 허용하는 것만 보여 주고, 변경은 `safe_attributes=`로 하며 저장할 때 User.current를 그 사용자로 둔다. 웹훅 `allowed_updates`에 `callback_query`를 추가했다.
+- **명령**: `/my`(담당 열린 일감 15건, 마감 순), `/issue N`(요약과 버튼. 동기로 보내 message_id를 기록하므로 답장도 된다).
+- **알림 종류 끄기**: `telegram_links.muted_kinds`(JSON, 끈 그룹 키). 그룹은 issue_added, issue_updated, issue_mentioned, wiki, news, message_posted, files다.
+- **무음 시간**: quiet_start/quiet_end(시, 사용자 시간대). 시간 안이면 `disable_notification`으로 보낸다. 미뤄 두지 않는다.
+- **아침 요약**: 기본은 꺼져 있다. digest_hour(기본 8), 평일만(기본 켬). 지난 마감, 오늘 마감, 3일 안 마감만 모으고, 비어 있으면 보내지 않는다. Puma 안 스케줄러 스레드가 60초마다 확인하고 `rails server`에서만 시작한다. `last_digest_on`을 조건부 UPDATE로 선점해서 중복 발송을 막는다. 대안으로 `TELEGRAM_NOTIFICATIONS_SCHEDULER=0`과 `rake redmine:telegram:tick`을 쓸 수 있다. 발송 시각 범위는 digest_hour부터 3시간이다.
+- **연속 변경 묶기**: 같은 채팅, 같은 일감의 `issue_updated`가 2분 안에 오면(첫 메시지 후 최대 10분) 이전 메시지를 editMessageText로 고쳐 "(N)"과 줄을 덧붙인다(최대 8줄). 멘션과 새 일감은 묶지 않는다.
+- **팀방**:
+  - 그룹에서 `/link`를 보내면 그룹용 토큰(chat_type='group')이 나온다. `/telegram/group_link`에서 edit_project 권한이 있는 프로젝트(관리자는 전부)를 고르고 "변경도 보내기"를 선택한다. 연결은 `telegram_group_links`에 저장한다.
+  - Issue와 Journal의 after_create_commit에서 보낸다. 비공개 일감과 비공개 댓글은 절대 보내지 않는다. `notify?`가 false이면 보내지 않는다.
+  - `/unlink`는 1:1로 연결된 레드마인 사용자 가운데 edit_project 권한(또는 관리자)이 있는 사람만 할 수 있다.
+  - 봇이 쫓겨나 403이 오면 연결을 지운다. 그룹이 슈퍼그룹으로 바뀌면(migrate_to_chat_id) chat_id를 갱신한다.
+- 플러그인 설정에 기본 시간대(기본 Seoul)를 추가했다.
+- 테스트: 92항목이 Redmine 7.0.3과 6.0.13에서 통과했다.

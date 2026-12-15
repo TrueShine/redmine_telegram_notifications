@@ -22,6 +22,11 @@ module RedmineTelegramNotifications
       bot_token.present?
     end
 
+    # Used for quiet hours and the daily digest when a user has no time zone of their own.
+    def default_time_zone
+      ActiveSupport::TimeZone[all['default_time_zone'].to_s.presence || 'Seoul'] || Time.zone
+    end
+
     # Telegram sends this back in X-Telegram-Bot-Api-Secret-Token on every webhook call. It is
     # derived from the bot token, so it changes with the token and needs no storage of its own.
     def webhook_secret(token = bot_token)

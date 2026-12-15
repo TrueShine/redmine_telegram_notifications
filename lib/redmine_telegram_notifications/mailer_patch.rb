@@ -8,7 +8,7 @@ module RedmineTelegramNotifications
       telegram_safely do
         kind = telegram_mentioned?(issue, user, nil, issue.description) ? :issue_mentioned : :issue_added
         Notifier.notify(user, kind, project: issue.project, actor: issue.author, title: issue.to_s,
-                        summary: issue.description, url: url_for(issue.event_url))
+                        summary: issue.description, url: url_for(issue.event_url), issue: issue)
       end
       super
     end
@@ -18,7 +18,7 @@ module RedmineTelegramNotifications
         issue = journal.journalized
         kind = telegram_mentioned_in_journal?(journal, user) ? :issue_mentioned : :issue_updated
         Notifier.notify(user, kind, project: issue.project, actor: journal.user, title: issue.to_s,
-                        summary: telegram_journal_summary(journal), url: url_for(journal.event_url))
+                        summary: telegram_journal_summary(journal), url: url_for(journal.event_url), issue: issue)
       end
       super
     end

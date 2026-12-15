@@ -8,12 +8,22 @@ module RedmineTelegramNotifications
     API_HOST = 'api.telegram.org'.freeze
 
     class Error < StandardError
-      attr_reader :code, :retry_after
+      attr_reader :code, :description, :parameters
 
-      def initialize(code, description, retry_after = nil)
+      def initialize(code, description, parameters = nil)
         @code = code
-        @retry_after = retry_after
+        @description = description.to_s
+        @parameters = parameters.is_a?(Hash) ? parameters : {}
         super("Telegram API error #{code}: #{description}")
+      end
+
+      def retry_after
+        parameters['retry_after']
+      end
+
+      # Set when a group became a supergroup and got a new chat id.
+      def migrate_to_chat_id
+        parameters['migrate_to_chat_id']
       end
     end
 
@@ -35,7 +45,7 @@ module RedmineTelegramNotifications
       unless body['ok']
         raise Error.new(body['error_code'] || response.code.to_i,
                         body['description'] || response.message,
-                        body.dig('parameters', 'retry_after'))
+                        body['parameters'])
       end
 
       body['result']
@@ -45,11 +55,23 @@ module RedmineTelegramNotifications
       raise Error.new(0, e.class.name)
     end
 
-    def send_message(chat_id, text, reply_markup: nil)
+    def send_message(chat_id, text, reply_markup: nil, silent: false)
       params = { chat_id: chat_id, text: text, parse_mode: 'HTML',
                  link_preview_options: { is_disabled: true } }
       params[:reply_markup] = reply_markup if reply_markup
+      params[:disable_notification] = true if silent
       call('sendMessage', params)
+    end
+
+    def edit_message(chat_id, message_id, text, reply_markup: nil)
+      params = { chat_id: chat_id, message_id: message_id, text: text, parse_mode: 'HTML',
+                 link_preview_options: { is_disabled: true } }
+      params[:reply_markup] = reply_markup if reply_markup
+      call('editMessageText', params)
+    end
+
+    def edit_markup(chat_id, message_id, reply_markup)
+      call('editMessageReplyMarkup', { chat_id: chat_id, message_id: message_id, reply_markup: reply_markup })
     end
   end
 end

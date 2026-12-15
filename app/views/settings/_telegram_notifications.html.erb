@@ -5,6 +5,12 @@
                          placeholder: s.configured? ? l(:telegram_notifications_token_saved) : '123456:ABC...' %>
   <em class="info"><%= l(:telegram_notifications_bot_token_info) %></em>
 </p>
+<p>
+  <label for="settings_default_time_zone"><%= l(:telegram_notifications_default_time_zone) %></label>
+  <%= select_tag 'settings[default_time_zone]',
+                 time_zone_options_for_select(s.default_time_zone.name), id: 'settings_default_time_zone' %>
+  <em class="info"><%= l(:telegram_notifications_default_time_zone_info) %></em>
+</p>
 <% if s.configured? %>
   <p>
     <label for="settings_clear_token"><%= l(:telegram_notifications_clear_token) %></label>
@@ -31,5 +37,10 @@
   <p>
     <label><%= l(:telegram_notifications_linked_users) %></label>
     <%= TelegramLink.count %> (<%= l(:telegram_notifications_enabled_users, count: TelegramLink.where(enabled: true).count) %>)
+  </p>
+  <p>
+    <label><%= l(:telegram_notifications_groups_title) %></label>
+    <% groups = TelegramGroupLink.includes(:project).order(:id).to_a %>
+    <%= groups.empty? ? '-' : safe_join(groups.map { |g| "#{g.chat_title.presence || g.chat_id} → #{g.project.name}" }, tag.br) %>
   </p>
 <% end %>

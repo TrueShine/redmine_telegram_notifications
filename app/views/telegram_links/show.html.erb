@@ -28,5 +28,80 @@
       <% end %>
     <% end %>
   </div>
-  <p><em class="info"><%= l(:telegram_notifications_rules_note) %></em></p>
+
+  <% if @link %>
+    <%= form_tag(telegram_settings_path, method: :patch, id: 'telegram-preferences') do %>
+      <fieldset class="box">
+        <legend><%= l(:telegram_notifications_kinds_title) %></legend>
+        <p><em class="info"><%= l(:telegram_notifications_rules_note) %></em></p>
+        <% TelegramLink::KIND_GROUPS.each_key do |group| %>
+          <label class="block" style="margin-left:0">
+            <%= check_box_tag 'telegram[kinds][]', group, !@link.muted_groups.include?(group), id: "telegram_kind_#{group}" %>
+            <%= l(:"telegram_notifications_kind_#{group}") %>
+          </label>
+        <% end %>
+      </fieldset>
+
+      <fieldset class="box tabular">
+        <legend><%= l(:telegram_notifications_quiet_title) %></legend>
+        <p>
+          <label><%= l(:telegram_notifications_quiet_from) %></label>
+          <%= select_tag 'telegram[quiet_start]', options_for_select(telegram_hour_options, @link.quiet_start), include_blank: l(:telegram_notifications_quiet_off) %>
+          <%= l(:telegram_notifications_quiet_until) %>
+          <%= select_tag 'telegram[quiet_end]', options_for_select(telegram_hour_options, @link.quiet_end), include_blank: l(:telegram_notifications_quiet_off) %>
+          <%= l(:telegram_notifications_quiet_to_suffix) %>
+          <em class="info"><%= l(:telegram_notifications_quiet_info, zone: @link.time_zone.to_s) %></em>
+        </p>
+      </fieldset>
+
+      <fieldset class="box tabular">
+        <legend><%= l(:telegram_notifications_digest_title) %></legend>
+        <p>
+          <label for="telegram_digest_enabled"><%= l(:telegram_notifications_digest_enabled) %></label>
+          <%= check_box_tag 'telegram[digest_enabled]', '1', @link.digest_enabled?, id: 'telegram_digest_enabled' %>
+          <em class="info"><%= l(:telegram_notifications_digest_info) %></em>
+        </p>
+        <p>
+          <label><%= l(:telegram_notifications_digest_hour) %></label>
+          <%= select_tag 'telegram[digest_hour]', options_for_select(telegram_hour_options, @link.digest_hour) %>
+        </p>
+        <p>
+          <label for="telegram_digest_weekdays_only"><%= l(:telegram_notifications_digest_weekdays_only) %></label>
+          <%= check_box_tag 'telegram[digest_weekdays_only]', '1', @link.digest_weekdays_only?, id: 'telegram_digest_weekdays_only' %>
+        </p>
+      </fieldset>
+      <p><%= submit_tag l(:button_save) %></p>
+    <% end %>
+    <p><%= button_to l(:telegram_notifications_digest_now), telegram_digest_path, method: :post, form: { style: 'display:inline' } %></p>
+
+    <h3><%= l(:telegram_notifications_commands_title) %></h3>
+    <ul>
+      <% %w[my issue status off on stop].each do |c| %>
+        <li><code>/<%= c %></code> <%= l(:"telegram_notifications_command_help_#{c}") %></li>
+      <% end %>
+      <li><%= l(:telegram_notifications_reply_help) %></li>
+    </ul>
+  <% end %>
+
+  <h3><%= l(:telegram_notifications_groups_title) %></h3>
+  <p><em class="info"><%= l(:telegram_notifications_groups_info) %></em></p>
+  <% if @groups.any? %>
+    <table class="list">
+      <thead><tr>
+        <th><%= l(:telegram_notifications_group_chat) %></th><th><%= l(:label_project) %></th>
+        <th><%= l(:telegram_notifications_group_scope) %></th><th></th>
+      </tr></thead>
+      <tbody>
+        <% @groups.each do |g| %>
+          <tr>
+            <td><%= g.chat_title.presence || g.chat_id %></td>
+            <td><%= link_to_project g.project %></td>
+            <td><%= l(g.include_updates? ? :telegram_notifications_group_with_updates : :telegram_notifications_group_new_only) %></td>
+            <td class="buttons"><%= button_to l(:button_delete), telegram_group_path(g), method: :delete,
+                                              data: { confirm: l(:text_are_you_sure) }, class: 'icon-only' %></td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  <% end %>
 <% end %>

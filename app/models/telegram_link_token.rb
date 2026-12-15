@@ -8,18 +8,19 @@ class TelegramLinkToken < ApplicationRecord
   scope :usable, -> { where(used_at: nil).where('expires_at > ?', Time.current) }
 
   # Returns [record, plain_token].
-  def self.issue!(chat_id:, username: nil, name: nil)
+  def self.issue!(chat_id:, username: nil, name: nil, chat_type: 'private', chat_title: nil)
     where('expires_at < ?', Time.current - 1.day).delete_all
     plain = SecureRandom.urlsafe_base64(24)
     record = create!(token_digest: digest(plain), chat_id: chat_id, telegram_username: username,
-                     telegram_name: name, expires_at: Time.current + LIFETIME)
+                     telegram_name: name, chat_type: chat_type, chat_title: chat_title,
+                     expires_at: Time.current + LIFETIME)
     [record, plain]
   end
 
-  def self.find_usable(plain)
+  def self.find_usable(plain, chat_type: 'private')
     return nil if plain.blank? || plain.to_s.length > 100
 
-    usable.find_by(token_digest: digest(plain.to_s))
+    usable.find_by(token_digest: digest(plain.to_s), chat_type: chat_type)
   end
 
   def self.digest(plain)

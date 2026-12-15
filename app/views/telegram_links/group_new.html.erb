@@ -1,0 +1,30 @@
+<h2><%= l(:telegram_notifications_group_link_title) %></h2>
+
+<div class="box">
+  <p><%= t(:telegram_notifications_group_confirm_html, group: content_tag(:strong, @token.chat_title.presence || @token.chat_id)) %></p>
+  <p class="warning"><%= l(:telegram_notifications_group_warning) %></p>
+</div>
+
+<% if @projects.empty? %>
+  <p class="nodata"><%= l(:telegram_notifications_group_no_projects) %></p>
+<% else %>
+  <%= form_tag(telegram_group_link_path, method: :post) do %>
+    <%= hidden_field_tag :token, params[:token] %>
+    <div class="box tabular">
+      <p>
+        <label for="project_id"><%= l(:label_project) %></label>
+        <%= select_tag :project_id, options_for_select(@projects.map { |p| [p.name, p.id] }, params[:project_id]),
+                       include_blank: true %>
+      </p>
+      <p>
+        <label for="include_updates"><%= l(:telegram_notifications_group_scope) %></label>
+        <%= check_box_tag :include_updates, '1', params[:include_updates] == '1' %>
+        <%= l(:telegram_notifications_group_include_updates) %>
+      </p>
+    </div>
+    <p>
+      <%= submit_tag l(:telegram_notifications_link_button) %>
+      <%= link_to l(:button_cancel), my_account_path %>
+    </p>
+  <% end %>
+<% end %>
