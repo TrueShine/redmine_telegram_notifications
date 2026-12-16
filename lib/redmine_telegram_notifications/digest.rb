@@ -1,9 +1,10 @@
 module RedmineTelegramNotifications
   # The morning summary: open issues assigned to the user (or their groups) that are overdue,
-  # due today or due within three days.
+  # due today or due within three days, and optionally the most important of the rest.
   module Digest
     SOON_DAYS = 3
     PER_SECTION = 10
+    OTHERS_LIMIT = 5
 
     module_function
 
@@ -63,7 +64,7 @@ module RedmineTelegramNotifications
       text = nil
       url = nil
       ::I18n.with_locale(locale_for(user)) do
-        text = build(user, link.local_time(time).to_date)
+        text = build(user, link.local_time(time).to_date, include_others: link.digest_include_others?)
         url = Settings.url_for(controller: 'issues', action: 'index', set_filter: 1, assigned_to_id: 'me',
                                status_id: 'o', sort: 'due_date,priority:desc')
         TelegramDeliveryJob.perform_later(link.chat_id, 'text' => text, 'markup' => Message.button(url),
@@ -72,18 +73,21 @@ module RedmineTelegramNotifications
       text.present?
     end
 
-    # Returns nil when nothing is overdue or due soon.
-    def build(user, today)
+    # Returns nil when there is nothing to report: nothing overdue or due soon, and, with
+    # include_others, no other open issue assigned either.
+    def build(user, today, include_others: false)
       scope = assigned_open(user)
       overdue = scope.where('issues.due_date < ?', today).order('issues.due_date')
       due_today = scope.where(due_date: today)
       soon = scope.where('issues.due_date > ? AND issues.due_date <= ?', today, today + SOON_DAYS).order('issues.due_date')
-      return nil if overdue.none? && due_today.none? && soon.none?
+      others = include_others ? others_of(scope, today) : scope.none
+      return nil if overdue.none? && due_today.none? && soon.none? && others.none?
 
       out = ["<b>#{Message.h(t(:title, date: ::I18n.l(today, format: :long)))}</b>"]
       out.concat(section(t(:overdue), overdue, show_due: true))
       out.concat(section(t(:today), due_today, show_due: false))
       out.concat(section(t(:soon, days: SOON_DAYS), soon, show_due: true))
+      out.concat(section(t(:others), others, show_due: true, limit: OTHERS_LIMIT))
       out << ''
       out << Message.h(t(:open_total, count: scope.count))
       out.join("\n")
@@ -93,13 +97,20 @@ module RedmineTelegramNotifications
       Issue.visible(user).open.where(assigned_to_id: [user.id] + user.group_ids).includes(:project, :status)
     end
 
-    def section(title, issues, show_due:)
+    # Assigned open issues not in the dated sections (no due date, or due later), most
+    # important first.
+    def others_of(scope, today)
+      scope.where('issues.due_date IS NULL OR issues.due_date > ?', today + SOON_DAYS)
+           .joins(:priority).reorder('enumerations.position DESC, issues.updated_on DESC')
+    end
+
+    def section(title, issues, show_due:, limit: PER_SECTION)
       count = issues.count
       return [] if count.zero?
 
       lines = ['', "<b>#{Message.h(title)} (#{count})</b>"]
-      issues.limit(PER_SECTION).each { |issue| lines << issue_line(issue, show_due: show_due) }
-      lines << Message.h(t(:more, count: count - PER_SECTION)) if count > PER_SECTION
+      issues.limit(limit).each { |issue| lines << issue_line(issue, show_due: show_due) }
+      lines << Message.h(t(:more, count: count - limit)) if count > limit
       lines
     end
 

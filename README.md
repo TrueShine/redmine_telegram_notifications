@@ -3,7 +3,7 @@
 [![Redmine](https://img.shields.io/badge/Redmine-6.0%20%7C%207.0-B32024?logo=redmine&logoColor=white)](https://www.redmine.org/)
 [![Ruby](https://img.shields.io/badge/Ruby-3.2%2B-CC342D?logo=ruby&logoColor=white)](https://www.ruby-lang.org/)
 [![Telegram Bot API](https://img.shields.io/badge/Telegram-Bot%20API-26A5E4?logo=telegram&logoColor=white)](https://core.telegram.org/bots/api)
-[![Version](https://img.shields.io/badge/version-0.3.0-blue)](init.rb)
+[![Version](https://img.shields.io/badge/version-0.3.1-blue)](init.rb)
 [![License: MIT](https://img.shields.io/github/license/TrueShine/redmine_telegram_notifications)](LICENSE)
 
 **English** | [한국어](#한국어)
@@ -98,7 +98,7 @@ Jane Doe: Status: New → In Progress
 
 - *Notifications*: turn kinds off one by one (new issues, issue updates, mentions, wiki, news, forum, documents and files). Telegram never gets more than email does.
 - *Quiet hours*: during these hours messages arrive without sound. They are not held back.
-- *Morning digest*: once a day, at the hour you choose (weekdays only if you like), a list of issues assigned to you that are overdue, due today or due within 3 days. Nothing is sent on a day with none. A button sends one right away to try it.
+- *Morning digest*: once a day, at the hour you choose (weekdays only if you like), a list of issues assigned to you that are overdue, due today or due within 3 days, then the 5 highest-priority of your other assigned issues (no due date or due later; you can turn that part off). Nothing is sent on a day with nothing to list. A button sends one right away to try it.
 - *Due tomorrow reminder* (on unless you turn it off): without the digest, a message at the same hour when issues assigned to you are due tomorrow.
 - *Default project* for `/new`.
 
@@ -303,7 +303,7 @@ PostgreSQL에서 테스트했습니다. 마이그레이션은 일반 Rails 마�
 
 - *받을 알림*: 새 일감, 일감 수정, 멘션, 위키, 뉴스, 게시판, 문서·파일을 하나씩 끌 수 있습니다. 텔레그램은 이메일보다 더 많이 받지 않습니다.
 - *무음 시간*: 이 시간에는 알림이 소리 없이 옵니다. 미뤄 두지 않고 바로 옵니다.
-- *아침 요약*: 하루 한 번 정한 시간에(원하면 평일에만) 나에게 담당된 일감 중 지난 마감, 오늘 마감, 3일 안에 마감인 일감을 보냅니다. 해당하는 일감이 없는 날은 보내지 않습니다. "지금 요약 받아 보기" 버튼으로 바로 시험할 수 있습니다.
+- *아침 요약*: 하루 한 번 정한 시간에(원하면 평일에만) 나에게 담당된 일감 중 지난 마감, 오늘 마감, 3일 안에 마감인 일감을 보내고, 이어서 마감일이 없거나 더 나중인 담당 일감 중 우선순위가 높은 5건을 붙입니다(이 부분은 끌 수 있습니다). 보낼 일감이 없는 날은 보내지 않습니다. "지금 요약 받아 보기" 버튼으로 바로 시험할 수 있습니다.
 - *마감 하루 전 알림*(끄지 않으면 켜져 있음): 아침 요약을 받지 않을 때, 내일 마감인 담당 일감이 있으면 같은 시간에 알려 줍니다.
 - *기본 프로젝트*: `/new`로 만들 프로젝트.
 

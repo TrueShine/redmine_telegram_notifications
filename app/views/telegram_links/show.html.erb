@@ -70,6 +70,11 @@
           <%= check_box_tag 'telegram[digest_weekdays_only]', '1', @link.digest_weekdays_only?, id: 'telegram_digest_weekdays_only' %>
         </p>
         <p>
+          <label for="telegram_digest_include_others"><%= l(:telegram_notifications_digest_include_others) %></label>
+          <%= check_box_tag 'telegram[digest_include_others]', '1', @link.digest_include_others?, id: 'telegram_digest_include_others' %>
+          <em class="info"><%= l(:telegram_notifications_digest_include_others_info) %></em>
+        </p>
+        <p>
           <label for="telegram_due_reminder_enabled"><%= l(:telegram_notifications_due_reminder) %></label>
           <%= check_box_tag 'telegram[due_reminder_enabled]', '1', @link.due_reminder_enabled?, id: 'telegram_due_reminder_enabled' %>
           <em class="info"><%= l(:telegram_notifications_due_reminder_info) %></em>

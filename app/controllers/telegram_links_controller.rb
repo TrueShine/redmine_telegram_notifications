@@ -83,6 +83,7 @@ class TelegramLinksController < ApplicationController
       @link.digest_enabled = prefs[:digest_enabled] == '1'
       @link.digest_hour = hour_param(prefs[:digest_hour]) || 8
       @link.digest_weekdays_only = prefs[:digest_weekdays_only] == '1'
+      @link.digest_include_others = prefs[:digest_include_others] == '1'
       @link.due_reminder_enabled = prefs[:due_reminder_enabled] == '1'
       @link.default_project_id = RedmineTelegramNotifications::Actions.addable_projects(User.current)
                                                                       .detect { |p| p.id == prefs[:default_project_id].to_i }&.id
