@@ -8,6 +8,23 @@
   <p class="nodata"><%= l(:telegram_notifications_not_configured) %></p>
 <% end %>
 
+<% if RedmineTelegramNotifications::Settings.configured? %>
+  <h3><%= l(:telegram_notifications_photo_title) %></h3>
+  <%= form_tag(telegram_bot_photo_path, method: :post, multipart: true, id: 'telegram-photo') do %>
+    <div class="box" style="display:flex; gap:20px; align-items:center">
+      <span style="flex:none; width:96px; height:96px; border-radius:50%; overflow:hidden; background:#e5e7eb">
+        <img src="<%= telegram_bot_photo_path(t: Time.now.to_i) %>" alt="" width="96" height="96"
+             style="display:block; object-fit:cover" onerror="this.style.display='none'">
+      </span>
+      <div style="flex:1; min-width:0">
+        <p><%= file_field_tag :photo, accept: 'image/jpeg,image/png' %></p>
+        <p><em class="info"><%= l(:telegram_notifications_photo_info) %></em></p>
+        <p><%= submit_tag l(:telegram_notifications_photo_upload) %></p>
+      </div>
+    </div>
+  <% end %>
+<% end %>
+
 <h3><%= l(:telegram_notifications_broadcast_title) %></h3>
 <%= form_tag(telegram_broadcast_path, method: :post, id: 'telegram-broadcast') do %>
   <div class="box">

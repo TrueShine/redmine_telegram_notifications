@@ -40,7 +40,14 @@ module RedmineTelegramNotifications
       http.read_timeout = 15
       request = Net::HTTP::Post.new("/bot#{token}/#{method}", 'Content-Type' => 'application/json')
       request.body = params.to_json
-      response = http.request(request)
+      result_of(http.request(request))
+    rescue Error
+      raise
+    rescue StandardError => e
+      raise Error.new(0, e.class.name)
+    end
+
+    def result_of(response)
       body = JSON.parse(response.body.to_s) rescue {}
       unless body['ok']
         raise Error.new(body['error_code'] || response.code.to_i,
@@ -49,10 +56,34 @@ module RedmineTelegramNotifications
       end
 
       body['result']
+    end
+
+    # Sets the bot's own profile photo from JPEG bytes. The JSON client cannot send files, so
+    # this one posts multipart form data.
+    def set_profile_photo(jpeg, token: Settings.bot_token)
+      raise Error.new(0, 'bot token is not set') if token.blank?
+
+      http = Net::HTTP.new(API_HOST, 443)
+      http.use_ssl = true
+      http.open_timeout = 5
+      http.read_timeout = 60
+      request = Net::HTTP::Post.new("/bot#{token}/setMyProfilePhoto")
+      request.set_form([['photo', { type: 'static', photo: 'attach://pic' }.to_json],
+                        ['pic', StringIO.new(jpeg), { filename: 'bot.jpg', content_type: 'image/jpeg' }]],
+                       'multipart/form-data')
+      result_of(http.request(request))
     rescue Error
       raise
     rescue StandardError => e
       raise Error.new(0, e.class.name)
+    end
+
+    # The bot's current profile photo as bytes, or nil when it has none.
+    def profile_photo(token: Settings.bot_token)
+      me = call('getMe', {}, token: token)
+      photos = call('getUserProfilePhotos', { user_id: me['id'], limit: 1 }, token: token)
+      largest = Array(photos['photos']).first&.last
+      largest && download(largest['file_id'], token: token)
     end
 
     # Bots may download files up to this size.

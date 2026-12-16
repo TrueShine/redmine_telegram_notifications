@@ -3,7 +3,7 @@
 [![Redmine](https://img.shields.io/badge/Redmine-6.0%20%7C%207.0-B32024?logo=redmine&logoColor=white)](https://www.redmine.org/)
 [![Ruby](https://img.shields.io/badge/Ruby-3.2%2B-CC342D?logo=ruby&logoColor=white)](https://www.ruby-lang.org/)
 [![Telegram Bot API](https://img.shields.io/badge/Telegram-Bot%20API-26A5E4?logo=telegram&logoColor=white)](https://core.telegram.org/bots/api)
-[![Version](https://img.shields.io/badge/version-0.3.2-blue)](init.rb)
+[![Version](https://img.shields.io/badge/version-0.3.3-blue)](init.rb)
 [![License: MIT](https://img.shields.io/github/license/TrueShine/redmine_telegram_notifications)](LICENSE)
 
 **English** | [한국어](#한국어)
@@ -15,7 +15,7 @@ Sends each Redmine user the notifications they would get by email to their own T
 - **Act without opening Redmine.** Reply to a notification to add a note or attach a photo or file, take the issue, change its status or log time with buttons, create issues with `/new` or by forwarding a message, and look things up with `/my`, `/find` and `/issue`.
 - **Users control it.** Each user picks which kinds of notifications come, sets quiet hours, turns on a morning digest or a due-tomorrow reminder, has a notification come back later, or switches everything off, from *My account → Telegram* or with bot commands.
 - **Team groups.** A project manager can post a project's issue activity into a Telegram group or one topic of it, narrowed by tracker and priority, with a weekly report.
-- **For admins.** *Administration → Telegram* lists who is linked, which groups get what and recent failed messages, and sends a notice to everyone.
+- **For admins.** *Administration → Telegram* lists who is linked, which groups get what and recent failed messages, sends a notice to everyone, and changes the bot's photo.
 - **No gems, no extra process.** It uses Ruby's `Net::HTTP` and a webhook served by Redmine itself.
 
 It runs alongside [redmine_web_notifications](https://github.com/IrumAcademy/redmine_web_notifications) but does not need it.
@@ -124,7 +124,7 @@ Everyone in the group can read what is posted, so **private issues and private n
 
 **Share an issue into any chat.** Type `@your_bot 123` or `@your_bot words` in any Telegram chat to pick an issue and post a card about it (subject, status, assignee, priority, button). Everyone in that chat sees the card, so by default only issues of public projects can be shared; the plugin settings can allow any issue the user can see, or turn it off. Private issues are never offered. Turn on inline mode for the bot with `/setinline` in @BotFather first.
 
-**Administration → Telegram** lists the linked users, the team groups with their filters, and the messages Telegram refused in the last 30 days, and sends a notice to every linked user who has notifications on (and to the groups, if you tick it).
+**Administration → Telegram** lists the linked users, the team groups with their filters, and the messages Telegram refused in the last 30 days, and sends a notice to every linked user who has notifications on (and to the groups, if you tick it). It also shows the bot's profile photo and lets you replace it: upload a JPG or PNG, and the plugin cuts the centre to a square with ImageMagick (which Redmine already uses for thumbnails) and sends it to Telegram.
 
 ## Install
 
@@ -220,7 +220,7 @@ MIT
 - **레드마인을 열지 않고 처리합니다.** 알림에 답장하면 댓글이나 첨부파일이 되고, 버튼으로 담당을 맡거나 상태를 바꾸거나 작업 시간을 기록하고, `/new`나 메시지 전달로 일감을 만들고, `/my`, `/find`, `/issue`로 조회합니다.
 - **사용자가 직접 관리합니다.** 받을 알림 종류, 무음 시간, 아침 요약, 마감 하루 전 알림, 다시 알림, 알림 끄기를 *내 계정 → 텔레그램*이나 봇 명령으로 정합니다.
 - **팀방 알림.** 프로젝트 관리자가 프로젝트의 일감 소식을 텔레그램 그룹방(또는 그 안의 토픽 하나)에 올릴 수 있습니다. 유형과 우선순위로 거르고, 주간 보고도 받을 수 있습니다.
-- **관리자용.** *관리 → 텔레그램*에서 연결 현황, 그룹방별 설정, 최근 발송 실패를 보고 전체 공지를 보냅니다.
+- **관리자용.** *관리 → 텔레그램*에서 연결 현황, 그룹방별 설정, 최근 발송 실패를 보고 전체 공지를 보내며, 봇 사진도 바꿉니다.
 - **gem도 별도 서버도 필요 없습니다.** Ruby 기본 `Net::HTTP`와 레드마인이 직접 받는 웹훅만 씁니다.
 
 [redmine_web_notifications](https://github.com/IrumAcademy/redmine_web_notifications)(알림 벨)와 함께 쓸 수 있지만 그 플러그인이 없어도 동작합니다.
@@ -329,7 +329,7 @@ PostgreSQL에서 테스트했습니다. 마이그레이션은 일반 Rails 마�
 
 **다른 대화에 일감 공유.** 아무 텔레그램 대화에서나 `@봇이름 123`이나 `@봇이름 키워드`를 입력하면 일감을 골라 카드(제목, 상태, 담당자, 우선순위, 버튼)로 붙여 넣을 수 있습니다. 그 대화의 모든 사람이 카드를 보므로 기본값은 공개 프로젝트의 일감만 됩니다. 플러그인 설정에서 "본인이 볼 수 있는 모든 일감"으로 넓히거나 끌 수 있습니다. 비공개 일감은 항상 빠집니다. 먼저 @BotFather 에서 `/setinline`으로 봇의 인라인 모드를 켜야 합니다.
 
-**관리 → 텔레그램**에서 연결된 사용자, 그룹방별 설정, 최근 30일 동안 텔레그램이 거절한 메시지를 보고, 알림을 켠 연결 사용자 모두에게(원하면 그룹방에도) 공지를 보낼 수 있습니다.
+**관리 → 텔레그램**에서 연결된 사용자, 그룹방별 설정, 최근 30일 동안 텔레그램이 거절한 메시지를 보고, 알림을 켠 연결 사용자 모두에게(원하면 그룹방에도) 공지를 보낼 수 있습니다. 봇 사진도 여기서 바꿉니다. JPG나 PNG를 올리면 가운데를 정사각형으로 잘라(레드마인이 썸네일에 쓰는 ImageMagick 사용) 텔레그램에 올립니다.
 
 ### 설치
 
