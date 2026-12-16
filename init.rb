@@ -21,7 +21,7 @@ Redmine::Plugin.register :redmine_telegram_notifications do
   name 'Redmine Telegram Notifications'
   author 'TrueShine'
   description 'Sends each user the Redmine notifications they would get by email to their own Telegram chat'
-  version '0.3.3'
+  version '0.3.4'
   url 'https://github.com/TrueShine/redmine_telegram_notifications'
   author_url 'https://github.com/TrueShine'
   requires_redmine version_or_higher: '6.0'

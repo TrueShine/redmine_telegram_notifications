@@ -1,4 +1,11 @@
 <% html_title l(:telegram_notifications_page_title) %>
+<% content_for :header_tags do %>
+  <style>
+    table.telegram-help th, table.telegram-help td { text-align: left; vertical-align: top; }
+    table.telegram-help td:first-child { white-space: nowrap; }
+    table.telegram-help code { white-space: nowrap; }
+  </style>
+<% end %>
 <h2><%= link_to l(:label_my_account), my_account_path %> &#187; <%= l(:telegram_notifications_page_title) %></h2>
 
 <% unless RedmineTelegramNotifications::Settings.configured? %>
@@ -96,17 +103,49 @@
     <p><%= button_to l(:telegram_notifications_digest_now), telegram_digest_path, method: :post, form: { style: 'display:inline' } %></p>
 
     <h3><%= l(:telegram_notifications_commands_title) %></h3>
-    <ul>
-      <% %w[new my find issue time project status off on stop].each do |c| %>
-        <li><code>/<%= c %></code> <%= l(:"telegram_notifications_command_help_#{c}") %></li>
-      <% end %>
-      <li><%= l(:telegram_notifications_reply_help) %></li>
-      <li><%= l(:telegram_notifications_file_help) %></li>
-      <li><%= l(:telegram_notifications_buttons_help) %></li>
-      <% if RedmineTelegramNotifications::Settings.inline_scope != 'off' && RedmineTelegramNotifications::Settings.bot_username.present? %>
-        <li><%= l(:"telegram_notifications_inline_help_#{RedmineTelegramNotifications::Settings.inline_scope}", bot: "@#{RedmineTelegramNotifications::Settings.bot_username}") %></li>
-      <% end %>
-    </ul>
+    <div class="autoscroll">
+    <table class="list telegram-help">
+      <thead><tr>
+        <th><%= l(:telegram_notifications_commands_col_command) %></th>
+        <th><%= l(:telegram_notifications_commands_col_does) %></th>
+        <th><%= l(:telegram_notifications_commands_col_example) %></th>
+      </tr></thead>
+      <tbody>
+        <% %w[new my find issue time project status off on stop].each do |c| %>
+          <tr>
+            <td><code>/<%= c %></code></td>
+            <td><%= l(:"telegram_notifications_command_desc_#{c}") %></td>
+            <% example = l(:"telegram_notifications_command_example_#{c}", default: '') %>
+            <td><%= content_tag(:code, example) if example.present? %></td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+    </div>
+
+    <h3><%= l(:telegram_notifications_actions_title) %></h3>
+    <% inline = RedmineTelegramNotifications::Settings.inline_scope
+       bot = RedmineTelegramNotifications::Settings.bot_username
+       actions = %w[reply file text buttons watch].map do |a|
+         [l(:"telegram_notifications_action_#{a}_do"), l(:"telegram_notifications_action_#{a}_result")]
+       end
+       if inline != 'off' && bot.present?
+         actions << [l(:telegram_notifications_action_inline_do, bot: "@#{bot}"),
+                     l(:"telegram_notifications_action_inline_result_#{inline}")]
+       end %>
+    <div class="autoscroll">
+    <table class="list telegram-help">
+      <thead><tr>
+        <th><%= l(:telegram_notifications_actions_col_do) %></th>
+        <th><%= l(:telegram_notifications_actions_col_result) %></th>
+      </tr></thead>
+      <tbody>
+        <% actions.each do |action, result| %>
+          <tr><td><%= action %></td><td><%= result %></td></tr>
+        <% end %>
+      </tbody>
+    </table>
+    </div>
   <% end %>
 
   <h3><%= l(:telegram_notifications_groups_title) %></h3>
