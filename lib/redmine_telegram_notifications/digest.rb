@@ -117,7 +117,7 @@ module RedmineTelegramNotifications
     def issue_line(issue, show_due: true)
       link = %(<a href="#{Message.h(Message.issue_url(issue))}">##{issue.id}</a>)
       due = show_due && issue.due_date ? " · #{Message.h(::I18n.l(issue.due_date, format: :short))}" : ''
-      "• #{link} #{Message.h(issue.subject.to_s.truncate(80))} (#{Message.h(issue.project.name)})#{due}"
+      "• #{link} <i>#{Message.h(issue.project.name)}</i> · #{Message.h(issue.subject.to_s.truncate(80))}#{due}"
     end
 
     def locale_for(user)
