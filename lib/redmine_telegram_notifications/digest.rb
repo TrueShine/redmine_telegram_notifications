@@ -22,6 +22,42 @@ module RedmineTelegramNotifications
       sent
     end
 
+    # "Due tomorrow" reminders for linked users who do not get the digest.
+    def run_due_reminders(time = Time.current)
+      return 0 unless Settings.configured?
+
+      sent = 0
+      TelegramLink.where(enabled: true, due_reminder_enabled: true, digest_enabled: false).includes(:user)
+                  .find_each do |link|
+        next unless link.user&.active? && link.due_reminder_due?(time)
+        next unless link.claim_due_reminder!(time)
+
+        sent += 1 if deliver_due_reminder(link, time)
+      end
+      sent
+    end
+
+    def deliver_due_reminder(link, time = Time.current)
+      user = link.user
+      ::I18n.with_locale(locale_for(user)) do
+        tomorrow = link.local_time(time).to_date + 1
+        issues = assigned_open(user).where(due_date: tomorrow).order(:priority_id, :id)
+        count = issues.count
+        return false if count.zero?
+
+        lines = ["<b>#{Message.h(t(:due_tomorrow, date: ::I18n.l(tomorrow, format: :long), count: count))}</b>"]
+        issues.limit(PER_SECTION).each { |issue| lines << issue_line(issue, show_due: false) }
+        lines << Message.h(t(:more, count: count - PER_SECTION)) if count > PER_SECTION
+        lines << ''
+        lines << Message.h(t(:due_tomorrow_hint))
+        url = Settings.url_for(controller: 'issues', action: 'index', set_filter: 1, assigned_to_id: 'me',
+                               status_id: 'o', due_date: tomorrow.to_s)
+        TelegramDeliveryJob.perform_later(link.chat_id, 'text' => lines.join("\n"), 'markup' => Message.button(url),
+                                                        'silent' => link.quiet_now?(time))
+        true
+      end
+    end
+
     def deliver(link, time = Time.current)
       user = link.user
       text = nil

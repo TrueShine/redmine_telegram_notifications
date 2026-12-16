@@ -21,6 +21,27 @@
         <%= check_box_tag :include_updates, '1', params[:include_updates] == '1' %>
         <%= l(:telegram_notifications_group_include_updates) %>
       </p>
+      <p>
+        <label for="min_priority_id"><%= l(:telegram_notifications_group_min_priority) %></label>
+        <%= select_tag :min_priority_id, options_for_select(IssuePriority.active.sorted.map { |p| [p.name, p.id] }, params[:min_priority_id]),
+                       include_blank: l(:telegram_notifications_group_any_priority) %>
+      </p>
+      <p>
+        <label><%= l(:telegram_notifications_group_trackers) %></label>
+        <% Tracker.sorted.each do |tracker| %>
+          <label class="inline"><%= check_box_tag 'tracker_ids[]', tracker.id, Array(params[:tracker_ids]).include?(tracker.id.to_s), id: "tracker_ids_#{tracker.id}" %> <%= tracker.name %></label>
+        <% end %>
+        <em class="info"><%= l(:telegram_notifications_group_trackers_info) %></em>
+      </p>
+      <p>
+        <label for="weekly_report"><%= l(:telegram_notifications_group_weekly) %></label>
+        <%= check_box_tag :weekly_report, '1', params[:weekly_report] == '1' %>
+        <%= l(:telegram_notifications_group_weekly_info, day: day_name(RedmineTelegramNotifications::Settings.weekly_wday),
+                                                         hour: format('%02d:00', RedmineTelegramNotifications::Settings.weekly_hour)) %>
+      </p>
+      <% if @token.message_thread_id %>
+        <p><label><%= l(:telegram_notifications_group_topic) %></label><%= l(:telegram_notifications_group_topic_info) %></p>
+      <% end %>
     </div>
     <p>
       <%= submit_tag l(:telegram_notifications_link_button) %>

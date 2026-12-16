@@ -7,7 +7,7 @@ module RedmineTelegramNotifications
     def run!(token)
       me = Client.call('getMe', {}, token: token)
       Client.call('setWebhook', { url: webhook_url, secret_token: Settings.webhook_secret(token),
-                                  allowed_updates: %w[message callback_query], drop_pending_updates: true },
+                                  allowed_updates: %w[message callback_query inline_query], drop_pending_updates: true },
                   token: token)
       Client.call('setMyCommands', { commands: Bot.commands, scope: { type: 'all_private_chats' } }, token: token)
       Client.call('setMyCommands', { commands: Bot.group_commands, scope: { type: 'all_group_chats' } }, token: token)

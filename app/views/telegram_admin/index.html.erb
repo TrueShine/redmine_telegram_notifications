@@ -1,0 +1,103 @@
+<% html_title l(:telegram_notifications_page_title) %>
+<div class="contextual">
+  <%= link_to l(:label_settings), plugin_settings_path(id: 'redmine_telegram_notifications'), class: 'icon icon-settings' %>
+</div>
+<h2><%= l(:telegram_notifications_page_title) %></h2>
+
+<% unless RedmineTelegramNotifications::Settings.configured? %>
+  <p class="nodata"><%= l(:telegram_notifications_not_configured) %></p>
+<% end %>
+
+<h3><%= l(:telegram_notifications_broadcast_title) %></h3>
+<%= form_tag(telegram_broadcast_path, method: :post, id: 'telegram-broadcast') do %>
+  <div class="box">
+    <p><%= text_area_tag :text, '', rows: 5, class: 'wiki-edit', maxlength: TelegramAdminController::BROADCAST_MAX,
+                         style: 'width:100%; box-sizing:border-box' %></p>
+    <p>
+      <label><%= check_box_tag :groups, '1', false %> <%= l(:telegram_notifications_broadcast_groups) %></label>
+    </p>
+    <p><em class="info"><%= l(:telegram_notifications_broadcast_info) %></em></p>
+  </div>
+  <p><%= submit_tag l(:telegram_notifications_broadcast_send), data: { confirm: l(:text_are_you_sure) } %></p>
+<% end %>
+
+<h3><%= l(:telegram_notifications_linked_users) %> (<%= @links.size %>)</h3>
+<% if @links.empty? %>
+  <p class="nodata"><%= l(:label_no_data) %></p>
+<% else %>
+  <div class="autoscroll">
+  <table class="list">
+    <thead><tr>
+      <th><%= l(:label_user) %></th>
+      <th><%= l(:telegram_notifications_page_title) %></th>
+      <th><%= l(:telegram_notifications_admin_state) %></th>
+      <th><%= l(:telegram_notifications_digest_title) %></th>
+      <th><%= l(:telegram_notifications_admin_linked_on) %></th>
+    </tr></thead>
+    <tbody>
+      <% @links.each do |link| %>
+        <tr>
+          <td class="name"><%= link.user ? link_to_user(link.user) : '-' %></td>
+          <td><%= link.telegram_label %></td>
+          <td><%= l(link.enabled? ? :telegram_notifications_admin_on : :telegram_notifications_admin_off) %></td>
+          <td><%= link.digest_enabled? ? format('%02d:00', link.digest_hour) : '-' %></td>
+          <td><%= format_time(link.created_on) %></td>
+        </tr>
+      <% end %>
+    </tbody>
+  </table>
+  </div>
+<% end %>
+
+<h3><%= l(:telegram_notifications_groups_title) %> (<%= @groups.size %>)</h3>
+<% if @groups.empty? %>
+  <p class="nodata"><%= l(:label_no_data) %></p>
+<% else %>
+  <div class="autoscroll">
+  <table class="list">
+    <thead><tr>
+      <th><%= l(:telegram_notifications_group_chat) %></th>
+      <th><%= l(:label_project) %></th>
+      <th><%= l(:telegram_notifications_group_scope) %></th>
+      <th><%= l(:telegram_notifications_group_filters) %></th>
+      <th><%= l(:telegram_notifications_group_weekly) %></th>
+    </tr></thead>
+    <tbody>
+      <% @groups.each do |g| %>
+        <tr>
+          <td><%= g.chat_title.presence || g.chat_id %><%= " · #{l(:telegram_notifications_group_topic)}" if g.message_thread_id %></td>
+          <td><%= link_to_project g.project %></td>
+          <td><%= l(g.include_updates? ? :telegram_notifications_group_with_updates : :telegram_notifications_group_new_only) %></td>
+          <td><%= g.filtered? ? g.description_of_filters : '-' %></td>
+          <td><%= g.weekly_report? ? l(:general_text_Yes) : '-' %></td>
+        </tr>
+      <% end %>
+    </tbody>
+  </table>
+  </div>
+<% end %>
+
+<h3><%= l(:telegram_notifications_failures_title) %></h3>
+<p><em class="info"><%= l(:telegram_notifications_failures_info) %></em></p>
+<% if @failures.empty? %>
+  <p class="nodata"><%= l(:label_no_data) %></p>
+<% else %>
+  <div class="autoscroll">
+  <table class="list">
+    <thead><tr>
+      <th><%= l(:field_created_on) %></th>
+      <th><%= l(:telegram_notifications_failure_chat) %></th>
+      <th><%= l(:telegram_notifications_failure_error) %></th>
+    </tr></thead>
+    <tbody>
+      <% @failures.each do |f| %>
+        <tr>
+          <td><%= format_time(f.created_on) %></td>
+          <td><%= f.chat_label %></td>
+          <td><%= f.error %></td>
+        </tr>
+      <% end %>
+    </tbody>
+  </table>
+  </div>
+<% end %>

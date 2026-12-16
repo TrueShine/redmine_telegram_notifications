@@ -13,7 +13,10 @@ class TelegramLink < ApplicationRecord
     'files' => %w[document_added attachments_added]
   }.freeze
 
+  DRAFT_LIFETIME = 1.hour
+
   belongs_to :user
+  belongs_to :default_project, class_name: 'Project', optional: true
 
   validates :user_id, presence: true, uniqueness: true
   validates :chat_id, presence: true, uniqueness: true
@@ -88,15 +91,55 @@ class TelegramLink < ApplicationRecord
     return false if digest_weekdays_only? && (now.saturday? || now.sunday?)
     return false if last_digest_on == now.to_date
 
-    now.hour >= digest_hour && now.hour < digest_hour + 3
+    morning?(now)
   end
 
   # Marks today's digest as sent. Returns false when another process got there first.
   def claim_digest!(time = Time.current)
+    claim_day!(:last_digest_on, time)
+  end
+
+  # "Due tomorrow" reminders are for users without the digest, which already lists those issues.
+  # They go out at the same hour as the digest would.
+  def due_reminder_due?(time = Time.current)
+    return false unless enabled? && due_reminder_enabled? && !digest_enabled?
+
+    now = local_time(time)
+    last_due_reminder_on != now.to_date && morning?(now)
+  end
+
+  def claim_due_reminder!(time = Time.current)
+    claim_day!(:last_due_reminder_on, time)
+  end
+
+  # Something sent to the bot that may become a new issue: { 'subject', 'description', 'file' }.
+  def draft_hash
+    h = JSON.parse(draft.to_s) rescue nil
+    return nil unless h.is_a?(Hash) && h['at'].to_i > (Time.current - DRAFT_LIFETIME).to_i
+
+    h
+  end
+
+  def store_draft!(hash)
+    update_columns(draft: hash.merge('at' => Time.current.to_i).to_json)
+  end
+
+  def clear_draft!
+    update_columns(draft: nil)
+  end
+
+  private
+
+  def morning?(now)
+    now.hour >= digest_hour && now.hour < digest_hour + 3
+  end
+
+  # Sets +column+ to today unless it already is. Returns false when another process got there first.
+  def claim_day!(column, time)
     today = local_time(time).to_date
     claimed = self.class.where(id: id)
-                        .where('last_digest_on IS NULL OR last_digest_on <> ?', today)
-                        .update_all(last_digest_on: today)
+                        .where("#{column} IS NULL OR #{column} <> ?", today)
+                        .update_all(column => today)
     claimed == 1
   end
 end

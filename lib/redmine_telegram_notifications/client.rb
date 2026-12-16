@@ -55,12 +55,37 @@ module RedmineTelegramNotifications
       raise Error.new(0, e.class.name)
     end
 
-    def send_message(chat_id, text, reply_markup: nil, silent: false)
+    # Bots may download files up to this size.
+    MAX_DOWNLOAD = 20.megabytes
+
+    def send_message(chat_id, text, reply_markup: nil, silent: false, thread_id: nil)
       params = { chat_id: chat_id, text: text, parse_mode: 'HTML',
                  link_preview_options: { is_disabled: true } }
       params[:reply_markup] = reply_markup if reply_markup
       params[:disable_notification] = true if silent
+      params[:message_thread_id] = thread_id if thread_id
       call('sendMessage', params)
+    end
+
+    # Downloads a file someone sent the bot. Returns its bytes. Raises Client::Error.
+    def download(file_id, token: Settings.bot_token)
+      file = call('getFile', { file_id: file_id }, token: token)
+      path = file['file_path'].to_s
+      raise Error.new(0, 'no file path') if path.empty?
+      raise Error.new(413, 'file is too big') if file['file_size'].to_i > MAX_DOWNLOAD
+
+      http = Net::HTTP.new(API_HOST, 443)
+      http.use_ssl = true
+      http.open_timeout = 5
+      http.read_timeout = 60
+      response = http.request(Net::HTTP::Get.new("/file/bot#{token}/#{path}"))
+      raise Error.new(response.code.to_i, response.message) unless response.is_a?(Net::HTTPSuccess)
+
+      response.body.to_s.b
+    rescue Error
+      raise
+    rescue StandardError => e
+      raise Error.new(0, e.class.name)
     end
 
     def edit_message(chat_id, message_id, text, reply_markup: nil)

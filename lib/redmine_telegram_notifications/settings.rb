@@ -27,6 +27,24 @@ module RedmineTelegramNotifications
       ActiveSupport::TimeZone[all['default_time_zone'].to_s.presence || 'Seoul'] || Time.zone
     end
 
+    # Day of week (0 = Sunday) and hour, in the default time zone, of the groups' weekly report.
+    def weekly_wday
+      value = all['weekly_wday'].to_s
+      value =~ /\A[0-6]\z/ ? value.to_i : 5
+    end
+
+    def weekly_hour
+      value = all['weekly_hour'].to_s
+      value =~ /\A\d{1,2}\z/ && value.to_i.between?(0, 23) ? value.to_i : 17
+    end
+
+    # Which issues people may share into other chats with "@bot 123":
+    # 'public' (issues of public projects only), 'visible' (anything they can see) or 'off'.
+    def inline_scope
+      value = all['inline_scope'].to_s
+      %w[public visible off].include?(value) ? value : 'public'
+    end
+
     # Telegram sends this back in X-Telegram-Bot-Api-Secret-Token on every webhook call. It is
     # derived from the bot token, so it changes with the token and needs no storage of its own.
     def webhook_secret(token = bot_token)

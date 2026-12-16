@@ -44,12 +44,17 @@ class TelegramLinksController < ApplicationController
     group = TelegramGroupLink.find_or_initialize_by(chat_id: @token.chat_id, project_id: project.id)
     group.chat_title = @token.chat_title
     group.include_updates = params[:include_updates] == '1'
+    group.weekly_report = params[:weekly_report] == '1'
+    group.min_priority_id = IssuePriority.active.find_by(id: params[:min_priority_id])&.id
+    group.tracker_id_list = Tracker.where(id: Array(params[:tracker_ids])).pluck(:id)
+    group.message_thread_id = @token.message_thread_id
     group.created_by ||= User.current
     group.save!
     @token.update_columns(used_at: Time.current)
     ::I18n.with_locale(RedmineTelegramNotifications::Digest.locale_for(nil)) do
       scope_key = group.include_updates? ? :group_with_updates : :group_new_only
-      notify(group.chat_id, :group_linked_message, project: project.name, user: User.current.name,
+      notify(group.chat_id, :group_linked_message, thread_id: group.message_thread_id,
+                                                   project: project.name, user: User.current.name,
                                                    posts: ::I18n.t("telegram_notifications.bot.#{scope_key}"))
     end
     flash[:notice] = l(:telegram_notifications_group_linked, project: project.name)
@@ -59,6 +64,7 @@ class TelegramLinksController < ApplicationController
   # GET /my/telegram
   def show
     @link = User.current.telegram_link
+    @addable_projects = @link ? RedmineTelegramNotifications::Actions.addable_projects(User.current) : []
     @groups = TelegramGroupLink.includes(:project).order(:id).to_a
                                .select { |g| TelegramGroupLink.removable_by?(User.current, g) }
   end
@@ -77,6 +83,9 @@ class TelegramLinksController < ApplicationController
       @link.digest_enabled = prefs[:digest_enabled] == '1'
       @link.digest_hour = hour_param(prefs[:digest_hour]) || 8
       @link.digest_weekdays_only = prefs[:digest_weekdays_only] == '1'
+      @link.due_reminder_enabled = prefs[:due_reminder_enabled] == '1'
+      @link.default_project_id = RedmineTelegramNotifications::Actions.addable_projects(User.current)
+                                                                      .detect { |p| p.id == prefs[:default_project_id].to_i }&.id
       notice = :notice_successful_update
     end
     if @link.save
@@ -119,7 +128,7 @@ class TelegramLinksController < ApplicationController
     if group && TelegramGroupLink.removable_by?(User.current, group)
       group.destroy
       ::I18n.with_locale(RedmineTelegramNotifications::Digest.locale_for(nil)) do
-        notify(group.chat_id, :group_unlinked, projects: group.project.name)
+        notify(group.chat_id, :group_unlinked, thread_id: group.message_thread_id, projects: group.project.name)
       end
       flash[:notice] = l(:telegram_notifications_group_removed)
     end
@@ -159,10 +168,10 @@ class TelegramLinksController < ApplicationController
   end
 
   # Confirmation messages are best effort: the page result is what counts.
-  def notify(chat_id, key, **options)
+  def notify(chat_id, key, thread_id: nil, **options)
     return unless RedmineTelegramNotifications::Settings.configured?
 
-    TelegramDeliveryJob.perform_later(chat_id, bot_text(key, **options))
+    TelegramDeliveryJob.perform_later(chat_id, 'text' => bot_text(key, **options), 'thread_id' => thread_id)
   rescue StandardError => e
     Rails.logger.error "[redmine_telegram_notifications] #{e.class}: #{e.message}"
   end

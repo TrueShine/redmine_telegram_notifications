@@ -69,6 +69,22 @@
           <label for="telegram_digest_weekdays_only"><%= l(:telegram_notifications_digest_weekdays_only) %></label>
           <%= check_box_tag 'telegram[digest_weekdays_only]', '1', @link.digest_weekdays_only?, id: 'telegram_digest_weekdays_only' %>
         </p>
+        <p>
+          <label for="telegram_due_reminder_enabled"><%= l(:telegram_notifications_due_reminder) %></label>
+          <%= check_box_tag 'telegram[due_reminder_enabled]', '1', @link.due_reminder_enabled?, id: 'telegram_due_reminder_enabled' %>
+          <em class="info"><%= l(:telegram_notifications_due_reminder_info) %></em>
+        </p>
+      </fieldset>
+
+      <fieldset class="box tabular">
+        <legend><%= l(:telegram_notifications_new_issue_title) %></legend>
+        <p>
+          <label for="telegram_default_project_id"><%= l(:telegram_notifications_default_project) %></label>
+          <%= select_tag 'telegram[default_project_id]',
+                         options_for_select(@addable_projects.map { |p| [p.name, p.id] }, @link.default_project_id),
+                         include_blank: l(:telegram_notifications_default_project_ask), id: 'telegram_default_project_id' %>
+          <em class="info"><%= l(:telegram_notifications_new_issue_info) %></em>
+        </p>
       </fieldset>
       <p><%= submit_tag l(:button_save) %></p>
     <% end %>
@@ -76,10 +92,15 @@
 
     <h3><%= l(:telegram_notifications_commands_title) %></h3>
     <ul>
-      <% %w[my issue status off on stop].each do |c| %>
+      <% %w[new my find issue time project status off on stop].each do |c| %>
         <li><code>/<%= c %></code> <%= l(:"telegram_notifications_command_help_#{c}") %></li>
       <% end %>
       <li><%= l(:telegram_notifications_reply_help) %></li>
+      <li><%= l(:telegram_notifications_file_help) %></li>
+      <li><%= l(:telegram_notifications_buttons_help) %></li>
+      <% if RedmineTelegramNotifications::Settings.inline_scope != 'off' && RedmineTelegramNotifications::Settings.bot_username.present? %>
+        <li><%= l(:"telegram_notifications_inline_help_#{RedmineTelegramNotifications::Settings.inline_scope}", bot: "@#{RedmineTelegramNotifications::Settings.bot_username}") %></li>
+      <% end %>
     </ul>
   <% end %>
 
@@ -89,14 +110,17 @@
     <table class="list">
       <thead><tr>
         <th><%= l(:telegram_notifications_group_chat) %></th><th><%= l(:label_project) %></th>
-        <th><%= l(:telegram_notifications_group_scope) %></th><th></th>
+        <th><%= l(:telegram_notifications_group_scope) %></th><th><%= l(:telegram_notifications_group_filters) %></th>
+        <th><%= l(:telegram_notifications_group_weekly) %></th><th></th>
       </tr></thead>
       <tbody>
         <% @groups.each do |g| %>
           <tr>
-            <td><%= g.chat_title.presence || g.chat_id %></td>
+            <td><%= g.chat_title.presence || g.chat_id %><%= " · #{l(:telegram_notifications_group_topic)}" if g.message_thread_id %></td>
             <td><%= link_to_project g.project %></td>
             <td><%= l(g.include_updates? ? :telegram_notifications_group_with_updates : :telegram_notifications_group_new_only) %></td>
+            <td><%= g.filtered? ? g.description_of_filters : '-' %></td>
+            <td><%= g.weekly_report? ? l(:general_text_Yes) : '-' %></td>
             <td class="buttons"><%= button_to l(:button_delete), telegram_group_path(g), method: :delete,
                                               data: { confirm: l(:text_are_you_sure) }, class: 'icon-only' %></td>
           </tr>

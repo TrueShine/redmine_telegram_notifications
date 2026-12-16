@@ -47,14 +47,23 @@ module RedmineTelegramNotifications
     def issue_buttons(issue, user, url)
       rows = [[open_button(url)]]
       actions = []
-      if Actions.can_assign_to_self?(issue, user)
-        actions << { 'text' => ::I18n.t('telegram_notifications.assign_button'), 'callback_data' => "tg:a:#{issue.id}" }
-      end
-      if Actions.allowed_statuses(issue, user).any?
-        actions << { 'text' => ::I18n.t('telegram_notifications.status_button'), 'callback_data' => "tg:s:#{issue.id}" }
-      end
+      actions << callback_button(:assign_button, "tg:a:#{issue.id}") if Actions.can_assign_to_self?(issue, user)
+      actions << callback_button(:status_button, "tg:s:#{issue.id}") if Actions.allowed_statuses(issue, user).any?
       rows << actions if actions.any?
+      later = []
+      later << callback_button(:time_button, "tg:t:#{issue.id}") if Actions.can_log_time?(issue, user)
+      later << callback_button(:snooze_button, "tg:z:#{issue.id}")
+      rows << later
       { 'inline_keyboard' => rows }
+    end
+
+    # For group chats: anyone in the group may start watching the issue.
+    def group_buttons(issue, url)
+      { 'inline_keyboard' => [[open_button(url), callback_button(:watch_button, "tg:w:#{issue.id}")]] }
+    end
+
+    def callback_button(key, data)
+      { 'text' => ::I18n.t("telegram_notifications.#{key}"), 'callback_data' => data }
     end
 
     def excerpt(text, length = SUMMARY_LENGTH)

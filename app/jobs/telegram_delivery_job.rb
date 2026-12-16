@@ -10,6 +10,7 @@ require 'erb'
 #   'markup'    inline keyboard
 #   'kind', 'issue_id'  let replies become notes and quick changes merge into one message
 #   'silent'    deliver without sound (quiet hours)
+#   'thread_id' the topic of a forum group to post in
 class TelegramDeliveryJob < ApplicationJob
   queue_as :default
 
@@ -22,7 +23,8 @@ class TelegramDeliveryJob < ApplicationJob
     return if merge_into_previous(chat_id, payload)
 
     text = payload['text'] || M.render(payload['parts'] || {}, [payload['line']].compact)
-    result = C.send_message(chat_id, text, reply_markup: payload['markup'], silent: payload['silent'])
+    result = C.send_message(chat_id, text, reply_markup: payload['markup'], silent: payload['silent'],
+                                           thread_id: payload['thread_id'])
     remember(chat_id, result, payload)
   rescue C::Error => e
     handle_error(chat_id, payload, attempt, e)
@@ -80,6 +82,7 @@ class TelegramDeliveryJob < ApplicationJob
       # The user blocked the bot, or the bot was removed from a group: stop sending to this chat.
       removed = TelegramLink.where(chat_id: chat_id).delete_all + TelegramGroupLink.where(chat_id: chat_id).delete_all
       Rails.logger.info "[redmine_telegram_notifications] chat #{chat_id} refused messages, removed #{removed} link(s)"
+      TelegramFailure.record(chat_id, "#{error.description} (#{removed} link(s) removed)")
     when 429
       if attempt == 1
         sleep([error.retry_after.to_i, 1].max.clamp(1, 60))
@@ -100,5 +103,6 @@ class TelegramDeliveryJob < ApplicationJob
 
   def log_failure(chat_id, error)
     Rails.logger.error "[redmine_telegram_notifications] message to chat #{chat_id} failed: #{error.message}"
+    TelegramFailure.record(chat_id, error.message)
   end
 end

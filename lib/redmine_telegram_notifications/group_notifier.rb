@@ -32,12 +32,18 @@ module RedmineTelegramNotifications
       Rails.logger.error "[redmine_telegram_notifications] group notice for journal ##{journal.try(:id)}: #{e.class}: #{e.message}"
     end
 
+    # Each group may narrow what it gets by tracker and priority, and may post into one topic.
     def deliver(links, issue, kind, actor, summary, url)
+      links = links.select { |link| link.matches?(issue) }
+      return if links.empty?
+
       ::I18n.with_locale(Digest.locale_for(nil)) do
         payload = { 'parts' => Message.parts(kind: kind, title: issue.to_s, project: issue.project),
                     'line' => Message.line(actor: actor, summary: summary),
-                    'markup' => Message.button(url), 'kind' => kind.to_s, 'issue_id' => issue.id }
-        links.each { |link| TelegramDeliveryJob.perform_later(link.chat_id, payload) }
+                    'markup' => Message.group_buttons(issue, url), 'kind' => kind.to_s, 'issue_id' => issue.id }
+        links.each do |link|
+          TelegramDeliveryJob.perform_later(link.chat_id, payload.merge('thread_id' => link.message_thread_id))
+        end
       end
     end
 
